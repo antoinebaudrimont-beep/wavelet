@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+dir=${XDG_DATA_HOME:-"$HOME/.local/share"}/applications
+mkdir -p "$dir"
+entry="$dir/pocket-dashboard.desktop"
+wm="org.qt-project.$(basename "$(readlink -f "$(command -v qml6)")")"
+tmp=$(mktemp "$dir/.pocket-dashboard-XXXXXX")
+trap 'rm -f "$tmp"' EXIT
+cat > "$tmp" <<DESKTOP
+[Desktop Entry]
+Type=Application
+Name=Pocket Dashboard
+Comment=Internet Radio
+Exec="$PWD/pocket-dashboard"
+Icon=$PWD/theme/radio.svg
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+StartupWMClass=$wm
+DESKTOP
+chmod 644 "$tmp"
+mv "$tmp" "$entry"
+echo "$entry"

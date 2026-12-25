@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+umask 077
+cd "$(dirname "$0")/.."
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/pocket-test-XXXXXXXX")
+trap 'rm -rf "$tmp"' EXIT
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+export PIPEWIRE_RUNTIME_DIR="$XDG_RUNTIME_DIR" PULSE_SERVER="unix:$XDG_RUNTIME_DIR/pulse/native"
+export XDG_RUNTIME_DIR="$tmp"
+mkdir "$tmp/pocket-dashboard-audio"
+export XDG_CONFIG_HOME="$tmp" QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
+export QT_QUICK_CONTROLS_STYLE=Basic QT_FORCE_STDERR_LOGGING=1
+runner=$(command -v qmltestrunner6 || command -v qmltestrunner || echo /usr/lib/qt6/bin/qmltestrunner)
+"$runner" -input tests/tst_radio.qml -o -,txt
+mkdir -p "$tmp/pocket-test-views/pocket-dashboard-audio"
+XDG_CONFIG_HOME="$tmp/pocket-test-views" XDG_RUNTIME_DIR="$tmp/pocket-test-views" "$runner" -input tests/tst_views.qml -o -,txt
+python3 -B -m unittest discover -s tests

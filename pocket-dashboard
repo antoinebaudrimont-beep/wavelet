@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+: "${XDG_RUNTIME_DIR:=/run/user/$(id -u)}"
+export XDG_RUNTIME_DIR
+if [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && [ -S "$XDG_RUNTIME_DIR/wayland-0" ]; then
+    export WAYLAND_DISPLAY=wayland-0
+fi
+export QT_QUICK_BACKEND="${QT_QUICK_BACKEND:-software}"
+export QT_QUICK_CONTROLS_STYLE=Basic
+umask 077
+exec flock -n -E 73 -F "$XDG_RUNTIME_DIR/pocket-dashboard.lock" python3 -B audio/session.py

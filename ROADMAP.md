@@ -1,6 +1,7 @@
 # Pocket Dashboard - Roadmap
 
-Status: M0 - Foundation in progress. No application implementation authorized yet.
+Status: M0 and M1 Internet Radio complete and accepted by the owner.
+M2 and M3 have not started. The internal speaker kernel issue remains open.
 
 ## Final objective
 
@@ -10,7 +11,7 @@ Approved product decisions:
 
 - Portable Linux scope, not an iPhone-only application.
 - Private GitHub repository during development.
-- Consistent Nord visual theme.
+- Follow the active desktop wallpaper and palette where supported. Use Nord as the portable fallback.
 - Development order: Internet Radio, Linux Monitoring, Personal Dashboard.
 - Development and validation occur on the iPhone through Codex CLI. SSH from another computer is an acceptable interaction method; code still runs on the target.
 
@@ -40,21 +41,31 @@ Acceptance:
 
 ### M1 - Internet Radio
 
+Status: Complete. The owner confirmed 45 minutes of continuous playback,
+satisfactory buffering, Greek stations, Bluetooth audio, playback through
+screen locking and independent use by another household member. Bluetooth
+may require speaker power cycling. The internal speaker kernel issue remains
+unresolved. Minor graphical refinements are deferred.
+
 Deliverables:
 
-- Common dashboard shell and radio view with Nord styling.
-- Configurable stations and favorites; add, edit and remove station entries.
+- Reusable desktop theme and wallpaper integration with no desktop writes, plus a user-local launcher.
+- A touch-first library and a remembered Now Playing view in portrait and landscape.
+- Configurable stations grouped by France, Austria, Greece and Other, global favorites, search and contextual management. Preserve existing data across additions.
 - Search/filter configured stations. An external station directory is optional and requires owner approval.
-- Playback, stop, volume, station metadata where available, clear connection status and bounded automatic reconnection.
+- Playback, stop, separate radio gain and mute, system level indication and available station metadata.
+- Bounded read-ahead, measured queue size, progress watchdog, capped retry intervals and bounded diagnostics.
 - Prevent overlapping playback and clean up application-owned playback processes.
-- Support available audio outputs; test internal speaker and Bluetooth where hardware permits.
+- Reusable output selection for local speakers and multiple paired A2DP devices. Reconnect the preferred Bluetooth output within bounded attempts. Output loss must disarm playback without fallback.
 - Evaluate background playback and screen-lock behavior. No changes to system-wide power policy without approval.
 
 Acceptance:
 
 - A selected owner-approved station starts and stops reliably on the target.
 - Station switching, volume, unavailable streams, network interruption and recovery behave predictably.
-- Station configuration persists across app restarts.
+- Station edits, deletions, favorites, selected view and preferred output persist across app restarts.
+- No autoplay after launch or output loss. Verify Bluetooth continuity, loss, reconnection and explicit restart on the paired speaker.
+- The wallpaper follows desktop changes where supported. Verify the fallback and both views with long names and metadata.
 - No duplicate or orphaned playback processes after switching or exit.
 - Touch controls are readable and usable on the iPhone. Idle and playback resource use recorded.
 - Document install, run, stop and any hardware limitations; owner accepts before M2.
