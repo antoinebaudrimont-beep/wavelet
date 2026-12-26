@@ -28,6 +28,9 @@ Item {
             compare(ui.describe(b), "Disconnected")
             mouseClick(findChild(ui, "openOutputs"))
             verify(findChild(ui, "picker").visible)
+            compare(ui.label(a), "Desk")
+            ui.send("refresh", {key:""})
+            compare(ui.node, a.node)
             ui.send("connect", b)
             compare(ui.node, "")
             verify(ui.pending.endsWith("|connect|b"))
@@ -64,6 +67,46 @@ Item {
             compare(Watchdog.reason(33, 25, 25, 0, true), "buffer")
             compare(Watchdog.reason(30, 0, 0, 25, true), "ipc")
             compare(Watchdog.reason(74, 30, 0, 1, true), "stall")
+        }
+        function test_polish() {
+            const page = createTemporaryObject(view, parent)
+            page.save(["One","Two","Three"].map((n,i) => Library.station(n,"https://example.org/"+i,true,i===1?"France":"Other")))
+            page.country = "Other"
+            page.favorites = true
+            page.choose(2)
+            page.moveFavorite(2,-1)
+            compare(page.shown,[0,2,1])
+            findChild(page,"playback").volume = 72
+            page.setView("clock")
+            const again = createTemporaryObject(view, parent)
+            verify(again.clockMode && again.favorites)
+            compare(again.shown,[0,2,1])
+            compare(again.selected,2)
+            compare(again.country,"Other")
+            compare(findChild(again,"playback").volume,35)
+            verify(!findChild(again,"playback").active)
+            again.favorites = false
+            again.setView("player")
+            const area = findChild(again,"swipe")
+            mouseDrag(area,180,50,-100,4)
+            compare(again.selected,0)
+            mouseDrag(area,180,50,5,90)
+            compare(again.selected,0)
+            const rows = Library.portable(again.stations)
+            const plan = Library.preview([rows[0]], rows.concat([rows[1]]))
+            compare(plan.additions.length,2)
+            compare(plan.additions[1].rank,1)
+            compare(again.stations.length,3)
+            again.transfer.preview = Library.preview(again.stations,
+                [rows[0], {name:"New",url:"https://example.org/new",country:"Other",favorite:true,rank:1}])
+            again.transfer.open()
+            mouseClick(findChild(again.transfer.contentItem,"applyImport"))
+            compare(again.stations.length,4)
+            compare(again.stations[3].name,"New")
+            verify(again.stations[3].favorite)
+            compare(again.current.name,"One")
+            again.choose(0)
+            again.shutdown()
         }
         function test_migration() {
             const custom = Library.station("Ελληνικά Über été", "https://example.org/station", true, "Greece")

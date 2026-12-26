@@ -20,6 +20,7 @@ function decode(raw) {
             return {name: row.name, url: "", favorite: row.favorite === true, country: countryOf(row), unavailable: true}
         const item = station(row.name, row.url, row.favorite, row.country)
         if (!item) throw Error("Invalid station")
+        if (Number.isSafeInteger(row.rank) && row.rank >= 0) item.rank = row.rank
         return item
     })
 }
@@ -84,4 +85,35 @@ function addStarters(existing, version) {
         rows.push({name, url, favorite: false, unavailable: !url, country: countryOf({name, url})})
     }
     return rows
+}
+
+// The array preserves library order. Ranks preserve independent favorite order.
+function portable(stations) {
+    const rows = stations.filter(s => s.url).map(s => ({
+        name:s.name, url:s.url, country:s.country, favorite:s.favorite,
+        rank:s.rank ?? stations.indexOf(s)
+    }))
+    rows.slice().sort((a,b) => a.rank-b.rank).forEach((row,i) => row.rank = i)
+    return rows
+}
+
+function preview(existing, rows) {
+    const names = new Set(existing.map(s => s.name.trim().toLowerCase()))
+    const urlKey = url => url.replace(/^https?:\/\/[^/ ?]+/i, host => host.toLowerCase()).replace(/^(https?:\/\/[^/?]+)\/$/, "$1")
+    const urls = new Set(existing.map(s => urlKey(s.url)))
+    const additions = [], lines = []
+    for (const row of rows) {
+        const item = station(row.name, row.url, row.favorite, row.country)
+        if (!item) throw Error("Invalid station")
+        const key = item.name.toLowerCase(), url = urlKey(item.url)
+        const conflict = names.has(key) || urls.has(url)
+        lines.push((conflict ? "Skip duplicate  " : "Add  ") + item.name + "  /  " + item.country + "\n" + item.url)
+        if (conflict) continue
+        names.add(key)
+        urls.add(url)
+        item.rank = row.rank
+        additions.push(item)
+    }
+    additions.slice().sort((a,b) => a.rank-b.rank).forEach((row,i) => row.rank = existing.length+i)
+    return {additions, lines}
 }

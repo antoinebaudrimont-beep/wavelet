@@ -13,13 +13,16 @@ from gi.repository import Gio, GLib, GLibUnix
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from theme.desktop import Desktop
 from control import Control
-from relay import configure_log
+from relay import configure_log, LOG
+from radio import exchange
 from outputs import A2DP, ADAPTER, DEVICE, Reconnect, output_list, speakers
 
 RUNTIME = Path(os.environ["XDG_RUNTIME_DIR"]) / "pocket-dashboard-audio"
 PREF = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "pocket-dashboard-output.json"
 REQUEST = RUNTIME / "request.ini"
 STATE = RUNTIME / "outputs.ini"
+TRANSFER = RUNTIME / "transfer.ini"
+RESULT = RUNTIME / "result.ini"
 
 
 def run(*args):
@@ -57,6 +60,7 @@ class Session:
         self.bus = None
         self.pending = None
         self.retry = Reconnect()
+        self.availability = (False, False)
         self.error = ""
         self.last = ""
         self.losses = 0
@@ -87,6 +91,7 @@ class Session:
                                       None, None, None, 0, lambda *_: self.schedule())
         except GLib.Error:
             pass
+        self.logos = exchange.logos(PREF.parent)
         self.control = Control(RUNTIME, atomic, run)
         self.monitor = Gio.File.new_for_path(str(RUNTIME)).monitor_directory(0, None)
         self.monitor.connect("changed", self.changed)
@@ -111,6 +116,9 @@ class Session:
             self.control.lost()
 
     def changed(self, monitor, file, other, event):
+        if file.get_path() == str(TRANSFER) and event in (
+                Gio.FileMonitorEvent.CHANGES_DONE_HINT, Gio.FileMonitorEvent.CREATED, Gio.FileMonitorEvent.MOVED_IN):
+            exchange.respond(PREF.parent, TRANSFER, atomic)
         if any(f and f.get_path() == str(self.control.command) for f in (file, other)):
             self.control.read(self)
         if any(f and f.get_path() == str(REQUEST) for f in (file, other)):
@@ -134,6 +142,9 @@ class Session:
             self.last_request = request
             _, action, key = request.split("|", 2)
         except (configparser.Error, ValueError):
+            return
+        if action == "refresh":
+            # The request triggered this fresh BlueZ and pactl snapshot.
             return
         if self.pending or key not in [row["key"] for row in self.rows]:
             return
@@ -160,6 +171,7 @@ class Session:
                 bus.call_finish(result)
             except GLib.Error as exc:
                 if "AlreadyConnected" not in str(exc):
+                    LOG.warning("a2dp-connect-failed" if connect else "a2dp-disconnect-failed")
                     self.error = "Connection failed" if connect else "Disconnect failed"
             if connect and not self.error and self.key == key:
                 self.retry.profile_connected(time.monotonic())
@@ -201,6 +213,10 @@ class Session:
         self.active_node = node
         available = powered and self.key in self.devices
         now = time.monotonic()
+        state = (available, bool(selected.get("connected")))
+        if any(new and not old for old, new in zip(self.availability, state)):
+            self.retry.rediscovered(now)
+        self.availability = state
         if not self.pending and self.retry.request(now, available, bool(node), self.blocked):
             self.profile(self.key, True)
         waiting = available and not self.blocked and now < self.retry.wait_until and not node
@@ -209,15 +225,15 @@ class Session:
         if self.retry_timer:
             GLib.source_remove(self.retry_timer)
             self.retry_timer = 0
-        if not self.pending and available and not self.blocked and not node and (waiting or self.retry.attempts < len(self.retry.delays)):
+        if not self.pending and available and not self.blocked and not node:
             delay = max(0.1, (self.retry.wait_until if waiting else self.retry.due) - now)
             def wake():
                 self.retry_timer = 0
                 self.schedule()
             self.retry_timer = GLib.timeout_add(int(delay * 1000), wake)
         if not self.pending and not waiting and not node and available and not self.blocked and self.retry.attempts >= len(self.retry.delays):
-            self.error = "No A2DP output. Try Connect."
-        status = dict(rows=self.rows, selected=self.key, powered=powered, waiting=waiting,
+            self.error = "Speaker unavailable. Check its power or tap Connect."
+        status = dict(logos=self.logos, fault=self.fault, rows=self.rows, selected=self.key, powered=powered, waiting=waiting,
                       busy=self.pending or "", error=self.error, losses=self.losses,
                       blocked=self.blocked, request=self.last_request)
         payload = json.dumps(status, ensure_ascii=False)
@@ -227,9 +243,69 @@ class Session:
         return False
 
 
+class Subscription:
+    """One subscriber at a time, with a delayed restart after exit."""
+    def __init__(self, refresh):
+        self.refresh = refresh
+        self.proc = None
+        self.watch = self.child = self.restart = 0
+        self.delay = 2
+
+    def start(self):
+        if self.proc or self.restart:
+            return
+        try:
+            self.proc = subprocess.Popen(["pactl", "subscribe"], stdout=subprocess.PIPE,
+                                         env=dict(os.environ, LC_ALL="C"))
+        except OSError:
+            self.retry()
+            return
+        self.watch = GLib.io_add_watch(self.proc.stdout.fileno(), GLib.IO_IN | GLib.IO_HUP, self.event)
+        self.child = GLib.child_watch_add(self.proc.pid, self.exited)
+        if self.delay > 2:
+            self.refresh()
+
+    def event(self, fd, condition):
+        line = os.read(fd, 8192)
+        if not line:
+            self.watch = 0
+            return False
+        self.delay = 2
+        if any(k in line for k in (b" on sink #", b" on card #", b" on server ")):
+            self.refresh()
+        return True
+
+    def exited(self, pid, status):
+        self.proc.returncode = os.waitstatus_to_exitcode(status)
+        self.proc.stdout.close()
+        self.proc = None
+        self.child = 0
+        if self.watch:
+            GLib.source_remove(self.watch)
+            self.watch = 0
+        self.retry()
+
+    def retry(self):
+        def resume():
+            self.restart = 0
+            self.start()
+        self.restart = GLib.timeout_add_seconds(self.delay, resume)
+        self.delay = min(60, self.delay * 2)
+        self.refresh()
+
+    def close(self):
+        for source in (self.watch, self.child, self.restart):
+            if source:
+                GLib.source_remove(source)
+        if self.proc:
+            self.proc.terminate()
+            self.proc.wait()
+            self.proc.stdout.close()
+
+
 def main(qml=("./Main.qml",)):
     RUNTIME.mkdir(mode=0o700, exist_ok=True)
-    for path in (REQUEST, STATE, RUNTIME / "play.ini", RUNTIME / "player.ini"):
+    for path in (REQUEST, STATE, TRANSFER, RESULT, RUNTIME / "play.ini", RUNTIME / "player.ini"):
         path.unlink(missing_ok=True)
     loop = GLib.MainLoop()
     with tempfile.TemporaryDirectory(dir=RUNTIME) as tmp:
@@ -237,19 +313,8 @@ def main(qml=("./Main.qml",)):
         configure_log(Path(os.getenv("XDG_STATE_HOME") or Path.home()/".local/state") / "pocket-dashboard")
         session = Session()
         desktop = Desktop(RUNTIME / "desktop.ini", atomic)
-        events = subprocess.Popen(["pactl", "subscribe"], stdout=subprocess.PIPE,
-                                  env=dict(os.environ, LC_ALL="C"))
-
-        def event(fd, condition):
-            line = os.read(fd, 8192)
-            if any(k in line for k in (b" on sink #", b" on card #", b" on server ")):
-                session.schedule()
-            if not line:
-                session.schedule()
-                return False
-            return True
-
-        GLib.io_add_watch(events.stdout.fileno(), GLib.IO_IN | GLib.IO_HUP, event)
+        events = Subscription(session.schedule)
+        events.start()
         app = subprocess.Popen(["qml6", *qml], env=env, stderr=subprocess.DEVNULL if qml == ("./Main.qml",) else None)
         def exited(pid, status):
             app.returncode = os.waitstatus_to_exitcode(status)
@@ -262,11 +327,11 @@ def main(qml=("./Main.qml",)):
             loop.run()
         finally:
             session.control.close()
-            for proc in (app, events):
-                if proc.poll() is None:
-                    proc.terminate()
-                    proc.wait()
-            for path in (REQUEST, STATE, desktop.path, desktop.thumbnail):
+            events.close()
+            if app.poll() is None:
+                app.terminate()
+                app.wait()
+            for path in (REQUEST, STATE, TRANSFER, RESULT, desktop.path, desktop.thumbnail):
                 path.unlink(missing_ok=True)
 
         if app.returncode:

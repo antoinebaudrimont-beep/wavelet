@@ -5,9 +5,19 @@ import "theme"
 
 ApplicationWindow {
     id: shell
-    visible: true
-    width: 375
-    height: 630
+    flags: Qt.Window | Qt.FramelessWindowHint
+    Component.onCompleted: updateWindowState()
+    onImmersiveChanged: if (visible) updateWindowState()
+    function updateWindowState() {
+        if (immersive) {
+            showFullScreen()
+        } else {
+            // On Wayland a direct switch asks to maximize before leaving
+            // full screen. labwc ignores that request while still full screen.
+            if (visibility === Window.FullScreen) showNormal()
+            showMaximized()
+        }
+    }
     minimumWidth: 300
     minimumHeight: 300
     title: qsTr("Pocket Dashboard")
@@ -19,16 +29,24 @@ ApplicationWindow {
     palette.highlightedText: "#15182e"
     background: Desktop { id: desktop; objectName: "desktop" }
     readonly property var activeModule: module.item
+    readonly property bool immersive: !!activeModule && activeModule.nowPlaying
     header: Row {
         height: 58
         leftPadding: 10
         topPadding: 5
         Outputs {
             id: outputs
+            surfaceColor: desktop.surface
             objectName: "outputs"
-            width: shell.width - 112
+            width: shell.width - (shell.immersive ? 158 : 112)
             height: 48
             onChanging: if (shell.activeModule) shell.activeModule.pauseForOutput()
+        }
+        IconKey {
+            visible: shell.immersive
+            symbol: shell.activeModule && shell.activeModule.clockMode ? "expand" : "clock"
+            Accessible.name: symbol === "clock" ? qsTr("Clock") : qsTr("Now playing")
+            onClicked: shell.activeModule.setView(symbol === "clock" ? "clock" : "player")
         }
         IconKey {
             objectName: "switchView"

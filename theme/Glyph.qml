@@ -27,6 +27,9 @@ Canvas {
             else c.stroke()
         }
         switch (shape) {
+        case "clock": circle(12,12,9); path([12,6,12,12,16,14]); break
+        case "check": path([4,12,10,18,21,6]); break
+        case "up": path([6,15,12,9,18,15]); break
         case "play": path([6,3,21,12,6,21],true); break
         case "stop": c.roundedRect(5,5,14,14,2,2); c.fill(); break
         case "next": case "previous":

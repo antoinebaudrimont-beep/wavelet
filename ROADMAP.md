@@ -1,7 +1,9 @@
 # Pocket Dashboard - Roadmap
 
 Status: M0 and M1 Internet Radio complete and accepted by the owner.
-M2 and M3 have not started. The internal speaker kernel issue remains open.
+M1.1 radio polishing (v1.1.0) is complete and accepted. The kernel update
+and internal speaker investigation remain deferred until M1.1 is backed up.
+M2 is deferred for reconsideration. M3 is cancelled.
 
 ## Final objective
 
@@ -12,7 +14,7 @@ Approved product decisions:
 - Portable Linux scope, not an iPhone-only application.
 - Private GitHub repository during development.
 - Follow the active desktop wallpaper and palette where supported. Use Nord as the portable fallback.
-- Development order: Internet Radio, Linux Monitoring, Personal Dashboard.
+- Active scope is Internet Radio only.
 - Development and validation occur on the iPhone through Codex CLI. SSH from another computer is an acceptable interaction method; code still runs on the target.
 
 The intended interface is a common dashboard with dedicated module views. Touchscreen-first operation and keyboard/mouse support are required; portrait is the primary target and landscape must remain usable. Normal application mode and an optional full-screen/dashboard mode are proposed; startup behavior requires owner approval in M0.
@@ -45,7 +47,7 @@ Status: Complete. The owner confirmed 45 minutes of continuous playback,
 satisfactory buffering, Greek stations, Bluetooth audio, playback through
 screen locking and independent use by another household member. Bluetooth
 may require speaker power cycling. The internal speaker kernel issue remains
-unresolved. Minor graphical refinements are deferred.
+unresolved. Graphical refinements are covered by M1.1.
 
 Deliverables:
 
@@ -70,39 +72,31 @@ Acceptance:
 - Touch controls are readable and usable on the iPhone. Idle and playback resource use recorded.
 - Document install, run, stop and any hardware limitations; owner accepts before M2.
 
+### M1.1 - Radio polishing
+
+The owner accepted M1.1 after successful physical verification on the iPhone 7.
+
+- Verify theme tracking, readability and touch targets in both orientations.
+- Switch between library, full-screen player and clock without interrupting audio.
+- Confirm station, country, view, favorites order and radio gain restoration
+  with a 35% ceiling and no automatic playback.
+- Check filtered swipes, local artwork fallback and portable JSON preview,
+  conflict handling and export.
+- Confirm compact output selection, amplifier warning, manual refresh,
+  late VAPPEBY recovery, explicit disconnect and Play after loss.
+- Keep memory near the M1 baseline and preserve the existing route guard,
+  playback engine, buffering and watchdog.
+
+Back up M1.1 before considering a kernel update or
+resuming internal speaker investigation. Neither action is part of M1.1.
+
 ### M2 - Linux Monitoring
 
-Deliverables:
+Deferred for reconsideration. No implementation authorized.
 
-- Independent monitoring module with a list of explicitly configured machines.
-- CPU load/usage, RAM, disk, network, temperatures and fan speeds where the target exposes them.
-- Online/offline state, clear staleness indicators and configurable polling.
-- Secure read-only data access; local connection configuration and no committed secrets.
+### M3 - Personal Dashboard
 
-Acceptance:
-
-- At least one real authorized remote Linux machine monitored successfully.
-- Missing sensors and unreachable machines handled gracefully.
-- Refresh behavior bounded; no unbounded polling or overlapping requests.
-- Radio continues to operate if monitoring fails.
-- Owner approves results before M3.
-
-### M3 - Personal Dashboard and integration
-
-Deliverables:
-
-- Clock and date, local weather, upcoming appointments, tasks and reminders.
-- Calendar integration and any other data providers chosen and approved by the owner.
-- Shared overview with independent module views and consistent navigation.
-- Document configuration, privacy, install/uninstall and supported platforms.
-
-Acceptance:
-
-- All three modules remain independently usable in one application.
-- Missing data, expired credentials and unavailable network services are handled gracefully.
-- Portrait and landscape usability validated on target hardware.
-- Record startup latency, idle and typical-use memory/CPU, thermal observations and known limitations.
-- Owner accepts final integrated product.
+Cancelled.
 
 ## Cross-milestone requirements
 

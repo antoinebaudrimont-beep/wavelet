@@ -5,7 +5,11 @@ iPhone 7 (A1778, d101) running Omarchy A on Orchard Linux after 45 minutes
 of continuous Bluetooth playback with satisfactory buffering. Greek stations
 worked, playback survived screen locking, and another household member used
 the app independently. The internal speaker kernel issue remains unresolved.
-M2 and M3 have not started.
+The owner accepted M1.1 radio polishing (v1.1.0) after successful physical
+verification on the iPhone 7. The kernel update and internal speaker
+investigation remain deferred until M1.1 is backed up.
+M2 Linux monitoring is deferred for reconsideration.
+M3 personal dashboard is cancelled.
 
 ## Start and stop
 
@@ -40,13 +44,20 @@ available. Exit code 73 means another launcher instance holds the lock.
 2. Tap the output header. Select the intended speaker and check system
    mute and volume. Set a low level in the desktop before listening.
    The dashboard never writes system volume or mute.
-3. Press the circular Play button. Radio gain starts at 15% with a cubic
-   curve. The slider and speaker icon affect only the radio. Stop cancels
+3. Press the circular Play button. Radio gain defaults to 15% with a cubic
+   curve. The previous setting returns at up to 35%. The slider and speaker icon
+   affect only the radio. Stop cancels
    streaming and pending playback retries. No station starts on launch.
 4. The expand icon opens Now Playing with clock, programme or track when
-   supplied, output and transport. The list icon goes back. The last view
-   persists. Previous and Next follow the filtered playable list. A heart
-   toggles a favorite. The top-right X or Ctrl+Q closes the app.
+   supplied, output and transport. Tap the clock icon for a larger
+   clock and discreet controls.
+   Both views request full screen. Library opens and returns maximized
+   without native decorations. Bar visibility depends on the compositor.
+   The list icon goes back. Swipe horizontally across the station area or
+   tap Previous or Next to follow the filtered playable list. A heart
+   toggles a favorite. Use the up and down arrows in Favorites to reorder
+   independently of library order. Long press a favorite to edit.
+   The top-right X or Ctrl+Q closes the app.
 5. Press + to add a name, direct public HTTP(S) audio URL and country.
    Prefer HTTPS. Use the overflow button or long press to edit or delete.
    Deletion requires confirmation. Changing or deleting the playing URL
@@ -54,11 +65,47 @@ available. Exit code 73 means another launcher instance holds the lock.
    Never store credentials or tokens. Keyboard focus, Space and arrow
    keys are available.
 
-Stations, favorites and the view are stored under
+Stations, favorite ranks, selected station, country, favorites filter,
+view and radio gain are stored under
 `$XDG_CONFIG_HOME/pocket-dashboard.ini` (normally
 `~/.config/pocket-dashboard.ini`). Invalid station data blocks automatic
 migration. Close and back up the file before repairing it. No directory
 lookup, audio recording, microphone access or persistent audio cache.
+
+## Station exchange and artwork
+
+Use the country menu and scroll to **Export stations** or **Import stations**.
+Both use the configuration directory above. Export creates
+`stations-export.json` without overwriting an existing file. For import,
+copy a library to `stations-import.json`. Review the names and links, then
+tap **Add stations** or close to cancel. Conflicting names (case insensitive)
+or matching URLs keep the first entry, including its favorite status.
+New entries append. No import starts playback or downloads artwork.
+
+Version 1 uses UTF-8 JSON with these exact fields. Array order is library
+order. Rank is a unique zero-based integer across all entries, used for
+favorite order. Use France, Austria, Greece or Other. Limit files to
+500 stations and 512 KiB. Invalid rows reject the entire import.
+
+```json
+{"version":1,"stations":[
+  {"name":"Example","url":"https://example.org/live","country":"Other","favorite":true,"rank":0}
+]}
+```
+
+Only share public direct HTTP(S) links. Names are limited to 80 characters
+and URLs to 2048. Login syntax is rejected. Export omits disabled placeholders,
+settings, artwork, device and runtime data. It refuses custom query strings
+except the public starter query `id=openapi`, and recognizable credential
+patterns in paths. Arbitrary private information in names or opaque paths
+cannot be identified reliably. Review before sharing.
+
+For optional artwork, put small, permitted official PNGs in
+`$XDG_CONFIG_HOME/pocket-dashboard-logos/` (normally
+`~/.config/pocket-dashboard-logos/`) and restart. Match the station name
+exactly, e.g. `FIP.png`. The local cache accepts up to 64 files of 64 KiB
+each. Qt requests 52-pixel thumbnails. A signal icon covers missing art.
+No third-party logos are bundled or fetched.
 
 ## Starter library
 
@@ -132,20 +179,27 @@ including disconnected devices. It distinguishes identical names by
 the end of the address. It uses no vendor SDK, scanning, microphone,
 hands-free profile or network speaker protocol.
 
-- Tap the output header, then Select or Connect. Connect selects that speaker.
-  Wait for A2DP connected, tap Done and press Play. A Bluetooth link
-  without an active A2DP sink is shown separately. If needed, choose
-  the A2DP playback profile in the desktop audio settings.
+- Tap the output header and tap a row to choose an output. A checkmark
+  identifies the selection. Connection and system level appear below the
+  name. Refresh reads the current devices without changing the selection.
+  Connect also selects the speaker. Wait for Connected and a system level,
+  close the panel and press Play. If audio is unavailable despite a link,
+  check the desktop playback profile. The affected speaker row warns of a possible
+  amplifier failure. The header flags it only while that output is selected.
 - Disconnect requests disconnection of the A2DP profile only. Other
   services may stay connected. Manual disconnection suppresses automatic
   reconnection until Connect or a different selection.
 - A lost audio route pauses the radio by closing the live stream and
   cancelling retries. The preferred speaker is retained. The app attempts
-  to reconnect when available, with up to three requests per outage
+  to reconnect when available, with three initial attempts
   (immediate, then minimum intervals of 5 and 15 seconds). Each profile
   call times out after 12 seconds. A successful connection allows 12
   seconds for its A2DP sink to appear before another request.
-  After exhaustion use Connect. Auto-reconnection never starts playback.
+  If still unavailable, one attempt every five minutes covers speakers
+  that return silently. A new Bluetooth availability or connection event
+  can advance that attempt after a 30-second minimum gap. Connect retries
+  manually. The single pactl subscriber restarts after exit with a delay
+  of 2 to 60 seconds. Auto-reconnection never starts playback.
   Press Play to resume live. Switching outputs also requires Play.
 - The initial output follows a supported system default. Explicit choices are stored
   per user in `$XDG_CONFIG_HOME/pocket-dashboard-output.json` (normally
@@ -165,7 +219,7 @@ The HiFi profile uses the Maggie 48 kHz stereo PCM. The FPGA configured
 and the top CS35L26 probed. A silent Qt test confirmed a guarded active
 PipeWire link and running PCM. The kernel reported `amplifier btmspk
 state 2: status 0xe00002c7` and `Bottom Amp event failed: -5` during
-both the owner test interval and silent playback. The header flags a
+both the owner test interval and silent playback. The affected speaker row flags a
 bottom amp failure recorded this boot when the journal is readable.
 This confirms a lower-level fault on the bottom channel. It does not
 explain the top channel conclusively.
@@ -247,7 +301,7 @@ live audio. There is no seek-back cache.
   (160,000 bytes at 128 kbit/s). Initial prefill targets 4 s. After
   750 ms with an empty queue, refill targets 2 s. The producer waits at
   capacity. Qt and the sockets have separate internal buffers.
-- The KiB display is the measured relay queue only. It can reach zero
+- The measured relay queue is kept internal. It can reach zero
   while Qt still plays. A real-time feed cannot build arbitrary lead.
   Sizing targets cannot guarantee a buffered duration or continuous audio.
 - Connecting awaits the source. Buffering covers prefill and starvation.
@@ -336,7 +390,31 @@ satisfactory buffering, working Greek stations, working Bluetooth audio,
 playback through screen locking and independent use by another household
 member. Bluetooth may occasionally require power cycling the speaker.
 Internal speaker playback is blocked by the unresolved kernel issue.
-Minor graphical refinements are deferred.
+
+### M1.1 checks on A1778
+
+Run `./tests/run` and `python3 -B tests/stream.py` for focused checks.
+The offscreen suites reported 13 Qt passes including setup and cleanup
+and 15 Python passes. These cover preferences, ranks, swipes, preview
+conflicts, invalid files, routing, late retry policy and subscriber restart.
+All three views were sized at five portrait and landscape geometries.
+The silent loopback test checked import preview and export, then verified
+the same active playback request across player, clock and library changes.
+
+Summed offscreen RSS was 154.7 MiB idle after three seconds and 168.2 MiB
+peak with muted PCM (M1 idle 154.3 and PCM 166.6 MiB). For idle, launch
+with isolated temporary config, state and runtime directories, retaining
+the desktop audio sockets as in tests/stream.py. Sum VmRSS for the launcher
+and its children. Stopping only that test session's pactl child produced
+one replacement within four seconds. No live station or audible test.
+
+For future manual checks, verify touch and status bar behavior in both
+orientations. Reorder favorites, change country, station, view and gain,
+then restart and confirm silent restoration. Try a duplicate JSON preview.
+At a conservative system level, select VAPPEBY Portable and play an approved
+station. Switch views, then power the speaker off and back on after the
+initial retries. Confirm no fallback, restored selection and explicit Play.
+Verify manual Disconnect stays disconnected until Connect.
 
 ## M0.1 device observations
 

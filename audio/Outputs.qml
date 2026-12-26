@@ -13,6 +13,16 @@ Item {
     readonly property string node: selected && !snapshot.blocked && !switching ? selected.node : ""
     property bool switching: false
     readonly property int losses: snapshot.losses
+    property color surfaceColor: "#2e3440"
+    readonly property bool fault: !!selected && !!selected.fault
+    function label(row) {
+        const peers = snapshot.rows.filter(r => r.label === row.label)
+        if (!row.bluetooth || peers.length < 2) return row.label
+        for (let n = 5; n < row.key.length; n += 3)
+            if (!peers.some(r => r.key !== row.key && r.key.slice(-n) === row.key.slice(-n)))
+                return row.label + " " + row.key.slice(-n)
+        return row.label + " " + row.key
+    }
     signal changing()
     Settings { id: stateFile; location: outputs.directory + "outputs.ini" }
     Settings { id: commands; location: outputs.directory + "request.ini" }
@@ -34,7 +44,7 @@ Item {
         }
     }
     function send(action, row) {
-        if (action !== "disconnect" || row.key === snapshot.selected) {
+        if (action !== "refresh" && (action !== "disconnect" || row.key === snapshot.selected)) {
             changing()
             switching = true
         }
@@ -44,11 +54,14 @@ Item {
     }
     function describe(row) {
         if (!row) return qsTr("Preferred output unavailable")
-        if (row.key === snapshot.busy) return qsTr("Connecting or disconnecting...")
-        if (row.key === snapshot.selected && snapshot.waiting) return qsTr("Waiting for A2DP...")
-        if (!row.node) return row.connected ? qsTr("Connected - no A2DP output") : qsTr("Disconnected")
-        const level = (row.muted ? qsTr("System muted (%1%)") : qsTr("System %1%")).arg(row.level)
-        return row.bluetooth ? qsTr("A2DP connected  /  ") + level : level
+        if (row.fault) return qsTr("Internal speaker may be unavailable") + (row.node ? "\n" + systemLevel(row) : "")
+        if (row.key === snapshot.busy) return qsTr("Updating...")
+        if (row.key === snapshot.selected && snapshot.waiting) return qsTr("Preparing audio...")
+        if (!row.node) return row.connected ? qsTr("Connected, audio unavailable") : qsTr("Disconnected")
+        return (row.bluetooth ? qsTr("Connected  /  ") : "") + systemLevel(row)
+    }
+    function systemLevel(row) {
+        return (row.muted ? qsTr("System muted (%1%)") : qsTr("System %1%")).arg(row.level)
     }
     Component.onCompleted: refresh()
     Timer {
@@ -65,7 +78,7 @@ Item {
         font.bold: true
         background: Rectangle {
             radius: 9
-            color: keyButton.down ? "#5e81ac" : "#434c5e"
+            color: keyButton.down ? "#5e81ac" : "#15ffffff"
             border.color: keyButton.visualFocus ? "#88c0d0" : "transparent"
         }
         palette.buttonText: "#eceff4"
@@ -95,7 +108,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 Text {
                     width: parent.width
-                    text: outputs.selected ? outputs.selected.label : qsTr("Choose output")
+                    text: outputs.selected ? outputs.label(outputs.selected) : qsTr("Choose output")
                     elide: Text.ElideRight
                     textFormat: Text.PlainText
                     font.pixelSize: 13; font.bold: true; color: "#ffffff"
@@ -103,14 +116,18 @@ Item {
                 Text {
                     width: parent.width
                     text: !outputs.selected ? qsTr("Disconnected") :
-                          outputs.selected.fault ? outputs.describe(outputs.selected) + qsTr(" / Amp error") :
-                          outputs.describe(outputs.selected).replace("A2DP connected  /  ", "")
+                          outputs.fault && outputs.node ? outputs.systemLevel(outputs.selected) :
+                          outputs.describe(outputs.selected).replace("Connected  /  ", "")
                     font.pixelSize: 12
                     color: outputs.selected && outputs.node && !outputs.selected.muted && !outputs.selected.fault ? "#dce3f6" : "#ffcf89"
                     elide: Text.ElideRight
                 }
             }
-            Glyph { anchors.verticalCenter: parent.verticalCenter; width: 15; height: 15; shape: "down" }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 15; text: outputs.fault ? "!" : "⌄"
+                font.bold: true; color: outputs.fault ? "#ffcf89" : "white"
+            }
         }
     }
     Popup {
@@ -118,81 +135,105 @@ Item {
         objectName: "picker"
         parent: Overlay.overlay
         width: Math.min(430, parent.width - 16)
-        height: Math.min(510, parent.height - 16)
+        height: Math.min(header.height + notice.implicitHeight + devices.contentHeight + 34, parent.height - 16)
         anchors.centerIn: parent
         modal: true
         focus: true
         padding: 12
-        background: Rectangle { radius: 14; color: "#2e3440"; border.color: "#88c0d0" }
+        background: Rectangle {
+            radius: 20
+            color: Qt.alpha(Qt.tint(outputs.surfaceColor, "#99101623"), 0.94)
+        }
         contentItem: ColumnLayout {
             RowLayout {
+                id: header
                 Label {
                     Layout.fillWidth: true
                     text: qsTr("Audio output")
-                    color: "#eceff4"; font.bold: true; font.pixelSize: 18
+                    color: "white"; font.bold: true; font.pixelSize: 17
+                    fontSizeMode: Text.HorizontalFit; minimumPixelSize: 12
                 }
-                Key { text: qsTr("Done"); onClicked: picker.close() }
+                Key {
+                    text: qsTr("Refresh")
+                    enabled: !outputs.pending
+                    onClicked: outputs.send("refresh", {key:""})
+                }
+                IconKey { symbol: "close"; Accessible.name: qsTr("Close"); onClicked: picker.close() }
             }
             Label {
+                id: notice
                 Layout.fillWidth: true
-                color: "#d8dee9"; wrapMode: Text.Wrap
-                text: outputs.snapshot.powered ? qsTr("Pair speakers in Omarchy Bluetooth. Select an output, then press Play.") :
-                                                qsTr("Turn on Bluetooth in Omarchy to connect speakers.")
-            }
-            Label {
                 visible: !!text
-                color: "#ebcb8b"
-                text: outputs.snapshot.error || ""
+                color: "#ffda99"; wrapMode: Text.Wrap; font.pixelSize: 13
+                textFormat: Text.PlainText
+                text: [
+                    outputs.snapshot.error || "",
+                    !outputs.snapshot.powered ? qsTr("Turn on Bluetooth to use a wireless speaker.") :
+                    !outputs.snapshot.rows.some(r => r.bluetooth) ? qsTr("Pair a speaker in Bluetooth settings.") : ""
+                ].filter(Boolean).join("\n")
             }
             ListView {
+                id: devices
+                objectName: "deviceList"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
-                spacing: 8
+                ScrollBar.vertical: ScrollBar {}
                 model: outputs.snapshot.rows
-                delegate: Rectangle {
+                delegate: RowLayout {
                     id: row
                     required property var modelData
                     readonly property bool chosen: modelData.key === outputs.snapshot.selected
                     width: ListView.view.width
-                    height: 110
-                    radius: 10
-                    color: "#3b4252"
-                    border.color: chosen ? "#88c0d0" : "transparent"
-                    ColumnLayout {
-                        anchors.fill: parent
-                        anchors.margins: 8
-                        spacing: 3
-                        Label {
-                            Layout.fillWidth: true
-                            color: "#eceff4"; font.bold: true
-                            textFormat: Text.PlainText
-                            elide: Text.ElideRight
-                            text: row.modelData.label + (row.modelData.bluetooth ? "  " + row.modelData.key.slice(-5) : "")
+                    height: 68
+                    enabled: !outputs.pending && !outputs.snapshot.busy
+                    AbstractButton {
+                        id: select
+                        objectName: "pick-" + row.modelData.key
+                        Layout.fillWidth: true; Layout.minimumWidth: 80
+                        Layout.fillHeight: true
+                        Accessible.name: outputs.label(row.modelData) + " " + outputs.describe(row.modelData)
+                        Accessible.checked: row.chosen
+                        onClicked: if (!row.chosen) outputs.send("select", row.modelData)
+                        background: Rectangle {
+                            color: select.down || select.visualFocus ? "#22ffffff" : "transparent"
+                            Rectangle { width: row.width; height: 1; color: "#26ffffff" }
                         }
-                        Label {
-                            Layout.fillWidth: true
-                            color: "#ebcb8b"
-                            text: outputs.describe(row.modelData)
-                            elide: Text.ElideRight
-                        }
-                        RowLayout {
-                            enabled: !outputs.pending && !outputs.snapshot.busy
-                            Key {
-                                Layout.fillWidth: true
-                                enabled: !row.chosen
-                                text: row.chosen ? qsTr("Selected") : qsTr("Select")
-                                onClicked: outputs.send("select", row.modelData)
+                        contentItem: RowLayout {
+                            Glyph {
+                                Layout.preferredWidth: 20; Layout.preferredHeight: 20
+                                shape: row.modelData.bluetooth ? "bluetooth" : "speaker"
+                                ink: row.modelData.fault ? "#ffcf89" : "white"
                             }
-                            Key {
+                            ColumnLayout {
                                 Layout.fillWidth: true
-                                visible: row.modelData.bluetooth
-                                enabled: outputs.snapshot.powered
-                                readonly property bool disconnecting: !!row.modelData.node && !(row.chosen && outputs.snapshot.blocked)
-                                text: disconnecting ? qsTr("Disconnect") : qsTr("Connect")
-                                onClicked: outputs.send(disconnecting ? "disconnect" : "connect", row.modelData)
+                                spacing: 2
+                                Label {
+                                    Layout.fillWidth: true
+                                    text: outputs.label(row.modelData)
+                                    textFormat: Text.PlainText; elide: Text.ElideRight
+                                    font.bold: true; font.pixelSize: 15; color: "white"
+                                }
+                                Label {
+                                    Layout.fillWidth: true
+                                    text: outputs.describe(row.modelData)
+                                    wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+                                    color: row.modelData.fault ? "#ffcf89" : "#d8dee9"; font.pixelSize: 12
+                                }
+                            }
+                            Glyph {
+                                visible: row.chosen
+                                Layout.preferredWidth: 18; Layout.preferredHeight: 18
+                                shape: "check"; ink: select.palette.highlight
                             }
                         }
+                    }
+                    Key {
+                        visible: row.modelData.bluetooth
+                        enabled: !!outputs.snapshot.powered
+                        readonly property bool disconnecting: !!row.modelData.node && !(row.chosen && outputs.snapshot.blocked)
+                        text: disconnecting ? qsTr("Disconnect") : qsTr("Connect")
+                        onClicked: outputs.send(disconnecting ? "disconnect" : "connect", row.modelData)
                     }
                 }
             }

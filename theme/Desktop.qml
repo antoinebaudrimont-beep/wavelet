@@ -34,9 +34,9 @@ Rectangle {
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
-            GradientStop { position: 0; color: "#83090b21" }
-            GradientStop { position: 0.4; color: "#400b0d27" }
-            GradientStop { position: 1; color: "#99060a21" }
+            GradientStop { position: 0; color: "#95090b21" }
+            GradientStop { position: 0.4; color: "#620b0d27" }
+            GradientStop { position: 1; color: "#a5060a21" }
         }
     }
 }

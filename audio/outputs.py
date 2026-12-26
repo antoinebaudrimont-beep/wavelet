@@ -51,7 +51,7 @@ def output_list(objects, sinks, cards, fault=False):
 
 
 class Reconnect:
-    """Three attempts per outage. Explicit disconnect suppresses retries."""
+    """Three initial attempts, then one per five minutes. Explicit disconnect suppresses retries."""
     delays = (0, 5, 15)
 
     def __init__(self):
@@ -70,11 +70,18 @@ class Reconnect:
     def request(self, now, available, ready, blocked):
         if ready:
             self.reset()
-        if ready or blocked or not available or self.attempts >= len(self.delays):
+        if ready or blocked or not available:
             return False
         if now < self.due:
             return False
-        self.attempts += 1
+        self.last_attempt = now
+        self.attempts = min(len(self.delays), self.attempts + 1)
+        self.due = now + 300
         if self.attempts < len(self.delays):
             self.due = now + self.delays[self.attempts]
         return True
+
+    def rediscovered(self, now):
+        # A fresh BlueZ availability edge can shorten the long cooldown.
+        if self.attempts >= len(self.delays):
+            self.due = min(self.due, max(now, self.last_attempt + 30, self.wait_until))

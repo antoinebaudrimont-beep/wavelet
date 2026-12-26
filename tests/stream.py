@@ -67,6 +67,8 @@ with virtual_device() as device, tempfile.TemporaryDirectory() as config, http.s
     env.update(XDG_RUNTIME_DIR=config, PIPEWIRE_RUNTIME_DIR=runtime,
                PULSE_SERVER=f"unix:{runtime}/pulse/native")
     url = f"http://127.0.0.1:{server.server_port}"
+    fixture = dict(name="Été", url=url+"/new", favorite=True, country="France", rank=0)
+    Path(config, "stations-import.json").write_text(json.dumps({"version": 1, "stations": [fixture]}))
     with subprocess.Popen(["python3", "-B", "tests/silent_session.py", url, *sys.argv[1:]], env=env) as app:
         try:
             deadline = time.monotonic() + 18
