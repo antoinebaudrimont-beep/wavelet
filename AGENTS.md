@@ -1,4 +1,4 @@
-# Pocket Dashboard - Agent Instructions
+# Wavelet - Agent Instructions
 
 ## 1. Authority and scope
 
@@ -39,7 +39,7 @@ Work only on the active milestone. Do not start the next milestone until the own
 
 ## 5. Git and GitHub
 
-- The source repository is private during development. Do not create a public repository or publish releases without approval.
+- The owner approved public source publication for Wavelet. Publishing releases requires separate approval.
 - Keep changes small, reviewable and tied to the active milestone.
 - Check Git status before edits. Preserve existing owner changes.
 - Do not force-push, rewrite history, delete branches, or commit secrets.

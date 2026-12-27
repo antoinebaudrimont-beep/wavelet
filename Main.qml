@@ -20,7 +20,7 @@ ApplicationWindow {
     }
     minimumWidth: 300
     minimumHeight: 300
-    title: qsTr("Pocket Dashboard")
+    title: qsTr("Wavelet")
     color: "#2e3440"
     font.family: "Noto Sans"
     palette.windowText: "#eceff4"

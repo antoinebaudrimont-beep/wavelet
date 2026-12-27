@@ -10,7 +10,7 @@ trap 'rm -f "$tmp"' EXIT
 cat > "$tmp" <<DESKTOP
 [Desktop Entry]
 Type=Application
-Name=Pocket Dashboard
+Name=Wavelet
 Comment=Internet Radio
 Exec="$PWD/pocket-dashboard"
 Icon=$PWD/theme/radio.svg

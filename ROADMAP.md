@@ -1,18 +1,17 @@
-# Pocket Dashboard - Roadmap
+# Wavelet - Roadmap
 
 Status: M0 and M1 Internet Radio complete and accepted by the owner.
-M1.1 radio polishing (v1.1.0) is complete and accepted. The kernel update
-and internal speaker investigation remain deferred until M1.1 is backed up.
-M2 is deferred for reconsideration. M3 is cancelled.
+M1.1 radio polishing (v1.1.0) is complete and accepted. Internal speaker playback passed after the Orchard update.
+M2 is out of scope. M3 is cancelled.
 
 ## Final objective
 
-Build a lightweight, modular desktop companion for repurposed Linux touchscreen devices. The first implementation and validation target is an iPhone 7 running native Omarchy A on Orchard Linux. The application is intended to remain portable to other low-resource Linux devices.
+Maintain a lightweight Internet radio for repurposed Linux touchscreen devices. The first implementation and validation target is an iPhone 7 running native Omarchy A on Orchard Linux. The application is intended to remain portable to other low-resource Linux devices.
 
 Approved product decisions:
 
 - Portable Linux scope, not an iPhone-only application.
-- Private GitHub repository during development.
+- Public GitHub source repository approved by the owner.
 - Follow the active desktop wallpaper and palette where supported. Use Nord as the portable fallback.
 - Active scope is Internet Radio only.
 - Development and validation occur on the iPhone through Codex CLI. SSH from another computer is an acceptable interaction method; code still runs on the target.
@@ -46,8 +45,7 @@ Acceptance:
 Status: Complete. The owner confirmed 45 minutes of continuous playback,
 satisfactory buffering, Greek stations, Bluetooth audio, playback through
 screen locking and independent use by another household member. Bluetooth
-may require speaker power cycling. The internal speaker kernel issue remains
-unresolved. Graphical refinements are covered by M1.1.
+may require speaker power cycling. The speaker fault was resolved after M1.1. Graphical refinements are covered by M1.1.
 
 Deliverables:
 
@@ -87,12 +85,11 @@ The owner accepted M1.1 after successful physical verification on the iPhone 7.
 - Keep memory near the M1 baseline and preserve the existing route guard,
   playback engine, buffering and watchdog.
 
-Back up M1.1 before considering a kernel update or
-resuming internal speaker investigation. Neither action is part of M1.1.
+After M1.1, the owner verified the backup and confirmed internal speaker playback after the Orchard update.
 
 ### M2 - Linux Monitoring
 
-Deferred for reconsideration. No implementation authorized.
+Out of scope. No implementation authorized.
 
 ### M3 - Personal Dashboard
 

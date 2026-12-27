@@ -1,19 +1,17 @@
-# Pocket Dashboard
+# Wavelet
 
-M0 and M1 Internet Radio are complete. The owner accepted M1 on the
-iPhone 7 (A1778, d101) running Omarchy A on Orchard Linux after 45 minutes
-of continuous Bluetooth playback with satisfactory buffering. Greek stations
-worked, playback survived screen locking, and another household member used
-the app independently. The internal speaker kernel issue remains unresolved.
-The owner accepted M1.1 radio polishing (v1.1.0) after successful physical
-verification on the iPhone 7. The kernel update and internal speaker
-investigation remain deferred until M1.1 is backed up.
-M2 Linux monitoring is deferred for reconsideration.
-M3 personal dashboard is cancelled.
+Wavelet is a lightweight touchscreen Internet radio for Linux. It supports
+Bluetooth and built-in speakers, favorites, a full-screen clock and a
+background that follows the desktop wallpaper. Tested on an iPhone 7
+running Omarchy A on Orchard Linux.
+
+Existing installations keep the pocket-dashboard launcher filename,
+executable and settings paths. Run `./install-launcher` once after updating
+to refresh the displayed name without creating another entry.
 
 ## Start and stop
 
-Open **Pocket Dashboard** from the Omarchy A application launcher.
+Open **Wavelet** from the Omarchy A application launcher.
 The user-local desktop entry points to this checkout. To recreate it after
 moving the checkout, run `./install-launcher` from the new location. It
 writes `pocket-dashboard.desktop` in the user's applications directory
@@ -43,7 +41,7 @@ available. Exit code 73 means another launcher instance holds the lock.
    During playback this immediately replaces the current stream.
 2. Tap the output header. Select the intended speaker and check system
    mute and volume. Set a low level in the desktop before listening.
-   The dashboard never writes system volume or mute.
+   Wavelet never writes system volume or mute.
 3. Press the circular Play button. Radio gain defaults to 15% with a cubic
    curve. The previous setting returns at up to 35%. The slider and speaker icon
    affect only the radio. Stop cancels
@@ -173,7 +171,7 @@ These checks did not request broadcast audio or validate sustained playback.
 
 ## Outputs and Bluetooth
 
-Pair each speaker once using Omarchy's Bluetooth panel. The dashboard
+Pair each speaker once using Omarchy's Bluetooth panel. Wavelet
 lists paired devices advertising the remote A2DP Audio Sink service,
 including disconnected devices. It distinguishes identical names by
 the end of the address. It uses no vendor SDK, scanning, microphone,
@@ -210,7 +208,14 @@ hands-free profile or network speaker protocol.
 
 ## Internal speaker findings
 
-On the Intel iPhone 7 (d101), the owner heard silence. The observed system
+After updating to linux-orchard-dev-apple-16k 20261227.0956-1 and unmuting
+the system, the owner confirmed speaker playback on the Intel iPhone 7
+(d101), including Home button use, screen lock and switching to VAPPEBY
+and back. The Home button bus now uses i2c-apple-aop.
+
+### Earlier diagnosis
+
+Before the update the owner heard silence. The observed system
 sink was unmuted at 75%. Radio at 15% multiplies sample amplitude by
 0.003375 (about -49 dB), before sink attenuation and the kernel's -12 dB
 cap. This conservative setting can sound quiet. No gain was raised.
@@ -224,14 +229,12 @@ bottom amp failure recorded this boot when the journal is readable.
 This confirms a lower-level fault on the bottom channel. It does not
 explain the top channel conclusively.
 
-This device binds i2c-home to i2c-gpio. Its kernel package
+The previous installation bound i2c-home to i2c-gpio. Kernel package
 20261224.0957-1 predates the merge of [Orchard Linux #576](https://github.com/OrchardLinux/linux/pull/576),
 which resolves Home button contention with the bottom amplifier. That
 is a strong match, with a different reported error on the upstream test
 device. [#592](https://github.com/OrchardLinux/linux/pull/592) also changes
-amplifier initialization. Actual resolution requires separate owner review
-of an Orchard build containing the fixes and a physical retest. No driver,
-system profile, firmware, mixer or boot settings were changed.
+amplifier initialization. The app leaves speaker protection unchanged.
 See the [d101 device notes](https://github.com/OrchardLinux/orchard/blob/main/docs/devices/d101.md),
 [speaker implementation](https://github.com/OrchardLinux/linux/pull/76)
 and [AOP driver](https://github.com/OrchardLinux/linux/blob/main/drivers/soc/apple/aop-spuapp.c).
@@ -291,7 +294,7 @@ readlink /sys/bus/platform/devices/i2c-home/driver
 Adapted from the owner's [mpv-radio-tray implementation](https://github.com/antoinebaudrimont-beep/mpv-radio-tray/tree/main)
 and its Bluetooth and computer output tests. The original mpv configuration
 requests caching, 15 s network timeout, 16 MiB forward, 1 MiB backward and
-10 s read-ahead. Pocket Dashboard uses a forward-only in-memory queue for
+10 s read-ahead. Wavelet uses a forward-only in-memory queue for
 live audio. There is no seek-back cache.
 
 - Connect timeout is 15 s. Curl also fails a transfer below 1 byte/s
@@ -389,7 +392,7 @@ M1 was accepted after 45 minutes of continuous playback. The owner reported
 satisfactory buffering, working Greek stations, working Bluetooth audio,
 playback through screen locking and independent use by another household
 member. Bluetooth may occasionally require power cycling the speaker.
-Internal speaker playback is blocked by the unresolved kernel issue.
+Internal speaker playback passed after the Orchard update.
 
 ### M1.1 checks on A1778
 
@@ -444,6 +447,5 @@ the desktop session confirmed the default Maggie speaker route.
 ## Development
 
 See [ROADMAP.md](ROADMAP.md) for milestones and acceptance criteria and
-[AGENTS.md](AGENTS.md) for working rules. Keep development private and
-credentials, personal data and device-specific configuration out of Git.
+[AGENTS.md](AGENTS.md) for working rules. Keep credentials, personal data and device-specific configuration out of Git.
 Normal operation must run without root privileges.
