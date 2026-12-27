@@ -486,3 +486,8 @@ the desktop session confirmed the default Maggie speaker route.
 See [ROADMAP.md](ROADMAP.md) for milestones and acceptance criteria and
 [AGENTS.md](AGENTS.md) for working rules. Keep credentials, personal data and device-specific configuration out of Git.
 Normal operation must run without root privileges.
+
+## License
+
+Wavelet is licensed under the [MIT License](LICENSE).
+Third-party wallpapers shown in the screenshots remain the property of their respective owners.
