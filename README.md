@@ -1,15 +1,52 @@
 # Wavelet
 
-Wavelet is a lightweight touchscreen Internet radio for Linux. It supports
-Bluetooth and built-in speakers, favorites, a full-screen clock and a
-background that follows the desktop wallpaper. Tested on an iPhone 7
-running Omarchy A on Orchard Linux.
+Wavelet is a touch-friendly Internet radio for Linux. Pick a station, switch
+between Bluetooth and built-in speakers, or leave the full-screen clock on
+while you listen. Tested on an iPhone 7 running Omarchy A on Orchard Linux.
+
+[Quick start](#start-and-stop) | [Station library](#starter-library) | [Audio outputs](#outputs-and-bluetooth)
+
+## Desktop themes
+
+Wavelet follows the current Omarchy wallpaper and uses the desktop palette
+for accents such as the volume slider. Here's Pepper 96.6 in six themes.
+
+![The same player in Retro 82, Nord, Tokyo Night, Gruvbox, Catppuccin Latte and Vantablack](docs/screenshots/themes.webp)
+
+<details>
+<summary>Explore the player, clock, favorites and audio controls</summary>
+
+### Now Playing
+
+| Retro 82 with Dusk Guardian | Tokyo Night with the Omakub wallpaper |
+| --- | --- |
+| ![Pepper 96.6 with a stag at sunset](docs/screenshots/01-player-landscape.webp) | ![Pepper 96.6 with a striped sunset and palm trees](docs/screenshots/tokyo-night-omakub.webp) |
+
+### Portrait controls
+
+| Now Playing | Station library | Reorder favorites |
+| --- | --- | --- |
+| ![France Inter player](docs/screenshots/02-player-portrait.webp) | ![French stations with France Inter selected](docs/screenshots/03-library-portrait.webp) | ![Favorite stations with move up and down buttons](docs/screenshots/08-favorites.webp) |
+
+### Clock mode
+
+![Full-screen clock with FM4 and previous, stop and next controls](docs/screenshots/05-clock-landscape.webp)
+
+### Audio and stations
+
+| Choose an output | Filter and manage stations |
+| --- | --- |
+| <img src="docs/screenshots/07-bluetooth.webp" width="300" alt="Two Bluetooth speakers and the built-in speakers"> | <img src="docs/screenshots/09-countries.webp" width="300" alt="Country filters and station import and export options"> |
+
+</details>
+
+*Screenshots use the Wavelet interface with simulated playback and speaker connections.*
+
+## Start and stop
 
 Existing installations keep the pocket-dashboard launcher filename,
 executable and settings paths. Run `./install-launcher` once after updating
 to refresh the displayed name without creating another entry.
-
-## Start and stop
 
 Open **Wavelet** from the Omarchy A application launcher.
 The user-local desktop entry points to this checkout. To recreate it after
